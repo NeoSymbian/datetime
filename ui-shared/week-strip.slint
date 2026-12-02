@@ -47,7 +47,7 @@ export component WeekStrip inherits Rectangle {
         alignment: start;
         Text {
             text: d.letter;
-            font-size: 11.5 * Theme.dp;
+            font-size: 11.5 * Theme.dp * Theme.font-scale;
             font-weight: 600;
             color: Theme.text-dim;
             horizontal-alignment: center;
@@ -63,7 +63,7 @@ export component WeekStrip inherits Rectangle {
                 border-color: Theme.accent;
                 Text {
                     text: d.label;
-                    font-size: root.label-size;
+                    font-size: root.label-size * Theme.font-scale;
                     font-weight: d.selected || d.today ? 700 : 500;
                     color: d.selected ? Theme.text : d.weekend ? Theme.text-dim : root.dots ? Theme.text-secondary : Theme.text;
                 }

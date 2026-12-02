@@ -19,10 +19,11 @@ use datetime_core::ipc::{self, CalendarInfo, RingInfo, action, mask, op, ring};
 use datetime_core::next::Next;
 use datetime_core::pages;
 use datetime_core::plan::{self, At, Rung, boot_since, minute_of_week};
-use datetime_core::timer::{Phase, Timer, format_left};
+use datetime_core::timer::{self, Phase, Timer, format_left};
 use e32::dprintln;
 use e32::server::{Message, Service};
 use e32::sys::{TVersion, err};
+use neoui_proto::activity::Activity;
 use neoui_proto::clock::wire::Corrupt;
 use neoui_proto::clock::{tz, world};
 use neoui_proto::ipc::AppEvent;
@@ -87,6 +88,10 @@ pub struct Dt {
     published: Vec<u8>,
     /// the running timer's card text as last posted ("" = no card)
     chrono: String,
+    /// the timer's island activity as last sent, and whether the shell took it (else the card shows instead: a 1.21
+    /// shell, `island.deny`)
+    activity: Option<Activity>,
+    island: bool,
     watchers: Vec<Rc<RefCell<Watcher>>>,
     events: Store,
     birthdays: Vec<Birthday>,
@@ -152,6 +157,8 @@ impl Dt {
             },
             published: Vec::new(),
             chrono: String::new(),
+            activity: None,
+            island: false,
             watchers: Vec::new(),
             events,
             birthdays: Vec::new(),
@@ -280,6 +287,10 @@ impl Dt {
     pub fn event(&mut self, e: AppEvent) -> bool {
         match e {
             AppEvent::Notified { id, action } => self.card(id, action),
+            AppEvent::ActivityTap {
+                id: timer::ACTIVITY_ID,
+                i,
+            } => self.timer_tap(i),
             AppEvent::Settings { .. } => self.read_settings(),
             AppEvent::Quit => return false,
             _ => {}
@@ -550,10 +561,37 @@ impl Dt {
         }
     }
 
-    /// The running timer's card: "8 min left", Pause; the shade counts down to its end itself (CHRONO).
+    /// A tap on the timer's island activity: itself opens Clock's Timer page, then Pause (Resume) and Cancel.
+    fn timer_tap(&mut self, i: u8) {
+        let now_ms = clock().0;
+        match (i, self.timer.phase) {
+            (0, _) => return self.open("clock", pages::clock::TIMER, ""),
+            (timer::TAP_PAUSE, Phase::Running { .. }) => self.timer.pause(now_ms),
+            (timer::TAP_PAUSE, Phase::Paused { .. }) => self.timer.start(now_ms),
+            (timer::TAP_CANCEL, Phase::Running { .. } | Phase::Paused { .. }) => self.timer.reset(),
+            _ => return,
+        }
+        dprintln!("dtsrv: island tap {} -> {:?}", i, self.timer.phase);
+        let _ = self.save_timer();
+        self.changed(mask::TIMERS);
+    }
+
+    /// The running timer in the island (TP6: the shell counts down to its end); where the shell doesn't take it, its
+    /// card: "8 min left", Pause, the shade counting down itself (CHRONO).
     fn refresh_chrono(&mut self, now_ms: i64) {
+        let a = self.timer.activity();
+        if a != self.activity {
+            let sent = self
+                .ui
+                .activity(a.as_ref().unwrap_or(&Activity::end(timer::ACTIVITY_ID)));
+            if let Err(e) = sent {
+                dprintln!("dtsrv: timer activity refused ({}): its card shows", e);
+            }
+            self.island = sent.is_ok();
+            self.activity = a;
+        }
         let text = match self.timer.phase {
-            Phase::Running { ends_ms } => {
+            Phase::Running { ends_ms } if !self.island => {
                 let left = ends_ms.saturating_sub(now_ms).max(1);
                 format!("{} min left", left.saturating_add(59_999) / 60_000)
             }
@@ -562,23 +600,25 @@ impl Dt {
         if text == self.chrono {
             return;
         }
-        if let Phase::Running { ends_ms } = self.timer.phase {
-            let n = Notification {
-                id: TIMER_RING,
-                title: "Timer".into(),
-                text: text.clone(),
-                page: pages::clock::TIMER,
-                actions: vec!["Pause".into()],
-                action_kinds: vec![kind::IN_PLACE],
-                flags: NOTIFY_ONGOING | NOTIFY_SILENT_UPDATE,
-                style: style::CHRONO,
-                // after the clamp it is positive
-                when: ends_ms.max(0) as u64,
-                ..Notification::default()
-            };
-            self.post(&n);
-        } else if !self.rung.ringing.contains(&TIMER_RING) {
-            self.remove_card(TIMER_RING);
+        match self.timer.phase {
+            Phase::Running { ends_ms } if !text.is_empty() => {
+                let n = Notification {
+                    id: TIMER_RING,
+                    title: "Timer".into(),
+                    text: text.clone(),
+                    page: pages::clock::TIMER,
+                    actions: vec!["Pause".into()],
+                    action_kinds: vec![kind::IN_PLACE],
+                    flags: NOTIFY_ONGOING | NOTIFY_SILENT_UPDATE,
+                    style: style::CHRONO,
+                    // after the clamp it is positive
+                    when: ends_ms.max(0) as u64,
+                    ..Notification::default()
+                };
+                self.post(&n);
+            }
+            _ if !self.rung.ringing.contains(&TIMER_RING) => self.remove_card(TIMER_RING),
+            _ => {}
         }
         self.chrono = text;
     }
@@ -1128,6 +1168,8 @@ impl Service for Dt {
             op::CALENDARS => self.calendars(&msg),
             op::CALENDAR_PUT => self.calendar_put(&msg),
             op::RING_INFO => self.ring_info_op(&msg),
+            // the mask is bits; 2 MB per file at most, so the sum fits
+            op::SIZE => store::size(msg.int(0) as u32).map(|b| b.min(i32::MAX as u64) as i32),
             _ => Err(err::KERR_NOT_SUPPORTED),
         };
         msg.complete(r.unwrap_or_else(|e| e));

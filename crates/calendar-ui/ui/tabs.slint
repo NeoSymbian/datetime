@@ -31,7 +31,7 @@ component TitleRow inherits HorizontalLayout {
             }
             if root.sub != "": Text {
                 text: root.sub;
-                font-size: 13 * Theme.dp;
+                font-size: 13 * Theme.dp * Theme.font-scale;
                 color: Theme.text-dim;
                 vertical-alignment: center;
             }
@@ -121,7 +121,7 @@ export component MonthPage inherits Rectangle {
 
                         Text {
                             text: "Open day";
-                            font-size: 13 * Theme.dp;
+                            font-size: 13 * Theme.dp * Theme.font-scale;
                             color: Theme.accent;
                             TouchArea {
                                 clicked => {
@@ -161,7 +161,7 @@ export component MonthPage inherits Rectangle {
 
                         Text {
                             text: Cal.agenda-more;
-                            font-size: 13 * Theme.dp;
+                            font-size: 13 * Theme.dp * Theme.font-scale;
                             color: Theme.text-dim;
                             vertical-alignment: center;
                             TouchArea {
@@ -211,7 +211,7 @@ export component WeekPage inherits Rectangle {
                 x: 4 * Theme.dp;
                 y: 6 * Theme.dp;
                 text: "all-day";
-                font-size: 10 * Theme.dp;
+                font-size: 10 * Theme.dp * Theme.font-scale;
                 color: Theme.text-dim;
             }
 
@@ -227,7 +227,7 @@ export component WeekPage inherits Rectangle {
                     x: 4 * Theme.dp;
                     width: parent.width - 6 * Theme.dp;
                     text: a.title;
-                    font-size: 11 * Theme.dp;
+                    font-size: 11 * Theme.dp * Theme.font-scale;
                     font-weight: 600;
                     color: Theme.text;
                     overflow: clip;
@@ -265,7 +265,7 @@ export component WeekPage inherits Rectangle {
                     x: 4 * Theme.dp;
                     y: 2 * Theme.dp;
                     text: (h < 10 ? "0" : "") + h;
-                    font-size: 10.5 * Theme.dp;
+                    font-size: 10.5 * Theme.dp * Theme.font-scale;
                     color: Theme.text-dim;
                 }
             }
@@ -292,7 +292,7 @@ export component WeekPage inherits Rectangle {
                     width: max(parent.width - 8 * Theme.dp, 62 * Theme.dp);
                     height: parent.height - 2 * Theme.dp;
                     text: b.title;
-                    font-size: 10.5 * Theme.dp;
+                    font-size: 10.5 * Theme.dp * Theme.font-scale;
                     font-weight: 600;
                     color: Theme.text;
                     wrap: word-wrap;
@@ -346,7 +346,7 @@ export component DayPage inherits Rectangle {
             Text {
                 x: 16 * Theme.dp;
                 text: Cal.day-line;
-                font-size: 14 * Theme.dp;
+                font-size: 14 * Theme.dp * Theme.font-scale;
                 color: Theme.text-secondary;
             }
         }
@@ -434,7 +434,7 @@ export component DayPage inherits Rectangle {
 
             Text {
                 text: Cal.day-empty;
-                font-size: 14 * Theme.dp;
+                font-size: 14 * Theme.dp * Theme.font-scale;
                 color: Theme.text-secondary;
                 horizontal-alignment: center;
             }
@@ -470,7 +470,7 @@ export component DayPage inherits Rectangle {
                 x: 12 * Theme.dp;
                 y: h * root.hour - 7 * Theme.dp;
                 text: (h < 10 ? "0" : "") + h + ":00";
-                font-size: 12 * Theme.dp;
+                font-size: 12 * Theme.dp * Theme.font-scale;
                 color: Theme.text-dim;
             }
             for b in Cal.day-blocks: Rectangle {
@@ -497,7 +497,7 @@ export component DayPage inherits Rectangle {
                     alignment: start;
                     Text {
                         text: b.title;
-                        font-size: 14 * Theme.dp;
+                        font-size: 14 * Theme.dp * Theme.font-scale;
                         font-weight: 600;
                         color: Theme.text;
                         overflow: elide;
@@ -505,7 +505,7 @@ export component DayPage inherits Rectangle {
 
                     if b.hours * root.hour >= 40 * Theme.dp: Text {
                         text: b.sub;
-                        font-size: 12.5 * Theme.dp;
+                        font-size: 12.5 * Theme.dp * Theme.font-scale;
                         color: Theme.text-secondary;
                         overflow: elide;
                     }
@@ -550,7 +550,7 @@ export component DayPage inherits Rectangle {
 
                         Text {
                             text: p.text;
-                            font-size: 12.5 * Theme.dp;
+                            font-size: 12.5 * Theme.dp * Theme.font-scale;
                             color: Theme.text-secondary;
                             vertical-alignment: center;
                         }
@@ -586,7 +586,7 @@ export component DayPage inherits Rectangle {
                 background: Theme.bg;
                 now := Text {
                     text: Cal.day-now-text;
-                    font-size: 12 * Theme.dp;
+                    font-size: 12 * Theme.dp * Theme.font-scale;
                     font-weight: 700;
                     color: Theme.danger;
                 }
@@ -657,7 +657,7 @@ component TodoRow inherits Rectangle {
 
             Text {
                 text: root.line.sub;
-                font-size: 13 * Theme.dp;
+                font-size: 13 * Theme.dp * Theme.font-scale;
                 color: root.line.overdue ? Theme.danger : Theme.text-dim;
                 overflow: elide;
             }
@@ -694,7 +694,7 @@ export component TodoPage inherits Rectangle {
                     horizontal-stretch: 1;
                     Text {
                         text: "This week";
-                        font-size: 13 * Theme.dp;
+                        font-size: 13 * Theme.dp * Theme.font-scale;
                         color: Theme.text-dim;
                     }
 
@@ -710,7 +710,7 @@ export component TodoPage inherits Rectangle {
                             padding-bottom: 4 * Theme.dp;
                             Text {
                                 text: "of " + Cal.todo-total + " done";
-                                font-size: 18 * Theme.dp;
+                                font-size: 18 * Theme.dp * Theme.font-scale;
                                 color: Theme.text-secondary;
                             }
                         }

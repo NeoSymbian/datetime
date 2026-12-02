@@ -43,7 +43,7 @@ export component HeroChip inherits Rectangle {
         Text {
             text: root.chip.text;
             color: Theme.text-secondary;
-            font-size: 13 * Theme.dp;
+            font-size: 13 * Theme.dp * Theme.font-scale;
             vertical-alignment: center;
         }
     }
@@ -120,7 +120,7 @@ export component TimeHero inherits VerticalLayout {
     if root.date != "": Text {
         text: root.date;
         color: Theme.text-secondary;
-        font-size: 17 * Theme.dp;
+        font-size: 17 * Theme.dp * Theme.font-scale;
         horizontal-alignment: center;
     }
     if root.chips.length > 0: HorizontalLayout {

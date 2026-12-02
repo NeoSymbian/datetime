@@ -21,7 +21,7 @@ export component Segmented inherits Rectangle {
             Text {
                 text: item;
                 color: i == root.current ? Theme.text : Theme.text-secondary;
-                font-size: 14 * Theme.dp;
+                font-size: 14 * Theme.dp * Theme.font-scale;
                 font-weight: 500;
             }
 

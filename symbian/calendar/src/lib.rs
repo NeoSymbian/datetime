@@ -25,6 +25,7 @@ use e32::{dprintln, time};
 use neoapp::App;
 use neoui_proto::InputEvent;
 use neoui_proto::ipc::{self as proto, AppEvent};
+use neoui_proto::settings_app::wire::{OwnerReport, OwnerWork, capability};
 use slint::ComponentHandle;
 
 e32::main!(main);
@@ -67,11 +68,20 @@ fn run() -> Result<(), i32> {
     if let Err(e) = app.watch_settings("calendar.") {
         dprintln!("calendar: cannot watch settings ({})", e);
     }
+    match app.watch_font_scale() {
+        Ok(size) => ui.global::<Theme>().set_font_size(size),
+        Err(e) => dprintln!("calendar: cannot watch the font size ({})", e),
+    }
+    // D4: Settings → Apps → Calendar sizes and clears Calendar's data through it (DTSRV's events and to-dos, its keys)
+    if let Err(e) = app.register_owner(capability::MEASURE | capability::CLEAR) {
+        dprintln!("calendar: not an owner ({})", e);
+    }
     let ctx = Rc::new(Ctx::new(app, &ui));
     cal::bind(&ctx, &ui);
     ctx.start();
     ctx.sync()?;
 
+    let mut unsent = None;
     rt::block_on(async {
         let mut changed = pin!(changes(dt::Watch::new(WATCHED).ok()));
         loop {
@@ -124,12 +134,23 @@ fn run() -> Result<(), i32> {
                 }
                 Some(AppEvent::NoteAction) => ctx.undo(),
                 Some(AppEvent::Answer { i }) => ctx.answer(i),
-                Some(AppEvent::Settings { .. }) => ctx.settings_changed(),
+                Some(AppEvent::Settings { .. }) => {
+                    neoapp::font_scale!(ctx.ui(), ctx.app);
+                    ctx.settings_changed();
+                }
                 // Settings → Apps → Calendar → Clear data: DTSRV empties the events and to-dos, the keys go back to
                 // their defaults, and the app leaves
                 Some(AppEvent::ClearData) => {
                     ctx.clear_data();
                     return Ok(());
+                }
+                // D4: a measurement or a confirmed clear; after a clear the app leaves, as for Clear data
+                Some(AppEvent::OwnerWork { ticket } | AppEvent::ClearTicket { ticket }) => {
+                    let utc = e32::time::utc_now().0;
+                    if dt::owner::work(&Owner(&ctx.app), "calendar", ticket, &mut unsent, utc) {
+                        dprintln!("calendar: quit");
+                        return Ok(());
+                    }
                 }
                 // the kit's layers first (a sheet, the ⋮ menu)
                 Some(AppEvent::Back) if neoapp::kit_back!(ctx.ui()) => {}
@@ -151,4 +172,22 @@ fn run() -> Result<(), i32> {
             ctx.sync()?;
         }
     })
+}
+
+/// D4: the UI server as the owner work needs it (`dt_client::owner`).
+struct Owner<'a>(&'a App);
+
+impl dt_client::owner::Shell for Owner<'_> {
+    fn claim(&self, ticket: u32) -> Result<OwnerWork, i32> {
+        self.0.claim_owner_work(ticket)
+    }
+
+    fn finish(&self, ticket: u32, report: &OwnerReport) -> Result<(), i32> {
+        self.0.finish_owner_work(ticket, report)
+    }
+
+    fn reset_key(&self, name: &str) -> Result<(), i32> {
+        let spec = neoui_proto::settings::registry::lookup(name).ok_or(-1)?;
+        self.0.set_setting_raw(name, &spec.default.to_value())
+    }
 }

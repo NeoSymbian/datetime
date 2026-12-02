@@ -15,7 +15,7 @@ canvas's Clock and Calendar v2 boards (`clk2-*`, `cal2-*`, `dt2-*`); the plan is
 | `ui-shared` | `@dt-shared`: TimeHero, TimeCard, ProgressRing, Ringing, the segmented switch (Clock and Calendar) | GPL-3.0 |
 | `symbian/clock` | `NEOCLOCK.EXE` 0xE0008001: Clock · Alarms · Timers; the alarms and the timer through DTSRV | GPL-3.0 (links Slint) |
 | `symbian/calendar` | `NEOCAL.EXE` 0xE0008002: Month · Week · Day · To-do, events, reminders, birthdays, .ics import and share | GPL-3.0 (links Slint) |
-| `symbian/server` | `DTSRV.EXE` 0xE0008003: owns and rings every alarm, timer, event and to-do (a protocol 1.19 service of neoui's UI server; dt-ipc 1.0) | Apache-2.0 |
+| `symbian/server` | `DTSRV.EXE` 0xE0008003: owns and rings every alarm, timer, event and to-do (a protocol 1.19 service of neoui's UI server; dt-ipc 1.1; the running timer in the island, TP6) | Apache-2.0 |
 | `symbian/client` | `dt-client`: DTSRV's client for the apps | Apache-2.0 |
 
 ## Build

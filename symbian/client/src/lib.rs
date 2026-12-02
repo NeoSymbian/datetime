@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-//! DTSRV's client (dt-ipc 1.0, `datetime_core::ipc`): NEOCLOCK and NEOCAL read and change the alarms, the timer, the
-//! events, the to-dos and the calendars here, act on a ring, and wait for changes with a [`Watch`].
+//! DTSRV's client (dt-ipc 1.1, `datetime_core::ipc`): NEOCLOCK and NEOCAL read and change the alarms, the timer, the
+//! events, the to-dos and the calendars here, act on a ring, and wait for changes with a [`Watch`]. [`owner`]: their
+//! owner work (D4) on DTSRV's stores.
 #![no_std]
 
 extern crate alloc;
@@ -18,6 +19,8 @@ use e32::sys::{TPtr8, TPtrC8};
 
 pub use calendar_core::{EventDraft, Instance, Todo};
 pub use datetime_core::ipc::{CalendarInfo, RingInfo, action, mask, ring, timer};
+
+pub mod owner;
 
 const KERR_CORRUPT: i32 = -20;
 
@@ -115,6 +118,15 @@ impl Client {
     /// A failed save.
     pub fn clear(&self, which: u32) -> Result<(), i32> {
         self.int(op::CLEAR, which as i32, 0)
+    }
+
+    /// (dt-ipc 1.1) The bytes the stores in `which` take on C:.
+    ///
+    /// # Errors
+    /// `KErrNotSupported` from a 1.0 DTSRV.
+    pub fn size(&self, which: u32) -> Result<u64, i32> {
+        self.call(op::SIZE, &[In::Int(which as i32)])
+            .map(|n| n as u64)
     }
 
     /// The occurrences on local days `from_day..=to_day` (days since 1970) of the calendars not in `hidden` (bit i
