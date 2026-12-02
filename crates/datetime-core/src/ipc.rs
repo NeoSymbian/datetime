@@ -17,7 +17,7 @@ use neoui_proto::clock::wire::{Corrupt, Reader, Writer};
 /// The server's name.
 pub const NAME: &str = "DtSrv";
 /// (major, minor, build); a connect with another major is refused.
-pub const VERSION: (u8, u8, u16) = (1, 0, 0);
+pub const VERSION: (u8, u8, u16) = (1, 1, 0);
 
 /// The opcodes, with their slots.
 pub mod op {
@@ -71,6 +71,8 @@ pub mod op {
     /// `[0 Des8: super::event_key, 1 Des8 out: EventDraft::encode]` → its length: the series, or with `only` that
     /// occurrence, as the form edits it. `KErrNotFound`.
     pub const EVENT_GET: i32 = 21;
+    /// (1.1, D4) `[0 mask]` → the bytes those stores take on C: (their files; RINGS is `rings.dat`).
+    pub const SIZE: i32 = 22;
 }
 
 /// WATCH and CLEAR mask bits.

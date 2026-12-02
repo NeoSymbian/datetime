@@ -6,6 +6,7 @@ use alloc::rc::Rc;
 use alloc::vec;
 use e32::ipc::{Session, TIpcArgs, TVersion};
 use e32::sys::{TPtr8, TPtrC8};
+use neoui_proto::activity::Activity;
 use neoui_proto::ipc::{self as proto, AppEvent};
 use neoui_proto::page::Notification;
 use neoui_proto::settings::Value;
@@ -79,11 +80,20 @@ impl Ui {
 
     /// Adds or replaces card `n.id`; an empty title removes it.
     pub fn notify(&self, n: &Notification) -> Result<(), i32> {
-        let b = n.encode().map_err(|_| KERR_ARGUMENT)?;
-        let d = TPtrC8::new(&b);
+        self.send(proto::NOTIFY, &n.encode().map_err(|_| KERR_ARGUMENT)?)
+    }
+
+    /// (1.22, TP6) Shows, updates or (an empty title) ends live activity `a.id` in the island.
+    pub fn activity(&self, a: &Activity) -> Result<(), i32> {
+        self.send(proto::ACTIVITY, &a.encode())
+    }
+
+    /// A request carrying one record in slot 0.
+    fn send(&self, function: i32, record: &[u8]) -> Result<(), i32> {
+        let d = TPtrC8::new(record);
         let mut args = TIpcArgs::new();
         args.desc8(0, &d);
-        self.0.send_receive(proto::NOTIFY, &args).map(drop)
+        self.0.send_receive(function, &args).map(drop)
     }
 
     pub fn remove_card(&self, id: u32) -> Result<(), i32> {

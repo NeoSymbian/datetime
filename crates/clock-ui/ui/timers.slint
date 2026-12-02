@@ -75,7 +75,7 @@ component TimerPane inherits VerticalLayout {
                 for unit in ["MIN", "SEC"]: Text {
                     text: unit;
                     color: Theme.text-dim;
-                    font-size: 12 * Theme.dp;
+                    font-size: 12 * Theme.dp * Theme.font-scale;
                     letter-spacing: 0.6 * Theme.dp;
                 }
             }
@@ -133,7 +133,7 @@ component TimerPane inherits VerticalLayout {
                     Text {
                         text: ClockState.timer-line;
                         color: root.phase == 3 ? Theme.danger : Theme.text-dim;
-                        font-size: (root.phase == 3 ? 15 : 14) * Theme.dp;
+                        font-size: (root.phase == 3 ? 15 : 14) * Theme.dp * Theme.font-scale;
                         font-weight: root.phase == 3 ? 600 : 400;
                         horizontal-alignment: center;
                     }
@@ -249,7 +249,7 @@ component StopwatchPane inherits VerticalLayout {
         if ClockState.sw-line != "": Text {
             text: ClockState.sw-line;
             color: Theme.text-dim;
-            font-size: 14 * Theme.dp;
+            font-size: 14 * Theme.dp * Theme.font-scale;
             horizontal-alignment: center;
         }
     }
@@ -274,14 +274,14 @@ component StopwatchPane inherits VerticalLayout {
                                 text: lap.name;
                                 width: 50 * Theme.dp;
                                 color: Theme.text-dim;
-                                font-size: 14 * Theme.dp;
+                                font-size: 14 * Theme.dp * Theme.font-scale;
                                 vertical-alignment: center;
                             }
 
                             if lap.mark != 0: Text {
                                 text: lap.mark == 1 ? "FASTEST" : "SLOWEST";
                                 color: lap-row.tint;
-                                font-size: 11.5 * Theme.dp;
+                                font-size: 11.5 * Theme.dp * Theme.font-scale;
                                 font-weight: 700;
                                 letter-spacing: 0.4 * Theme.dp;
                                 vertical-alignment: center;
@@ -293,7 +293,7 @@ component StopwatchPane inherits VerticalLayout {
                             Text {
                                 text: lap.lap;
                                 color: lap-row.tint;
-                                font-size: 16 * Theme.dp;
+                                font-size: 16 * Theme.dp * Theme.font-scale;
                                 vertical-alignment: center;
                             }
 
@@ -301,7 +301,7 @@ component StopwatchPane inherits VerticalLayout {
                                 text: lap.total;
                                 width: 76 * Theme.dp;
                                 color: Theme.text-dim;
-                                font-size: 14 * Theme.dp;
+                                font-size: 14 * Theme.dp * Theme.font-scale;
                                 horizontal-alignment: right;
                                 vertical-alignment: center;
                             }

@@ -21,7 +21,7 @@ export component DayLetters inherits HorizontalLayout {
     spacing: 5 * Theme.dp;
     for letter[i] in ["M", "T", "W", "T", "F", "S", "S"]: Text {
         text: letter;
-        font-size: 12.5 * Theme.dp;
+        font-size: 12.5 * Theme.dp * Theme.font-scale;
         font-weight: root.days[i] ? 700 : 500;
         color: !root.days[i] ? #4a4f57 : root.on ? Theme.accent : Theme.text-secondary;
         vertical-alignment: center;
@@ -72,7 +72,7 @@ export component AlarmCard inherits TimeCard {
                     Text {
                         text: root.am-pm;
                         color: Theme.text-secondary;
-                        font-size: 15 * Theme.dp;
+                        font-size: 15 * Theme.dp * Theme.font-scale;
                     }
                 }
             }
@@ -83,7 +83,7 @@ export component AlarmCard inherits TimeCard {
                 Text {
                     text: root.label;
                     color: Theme.text-dim;
-                    font-size: 13.5 * Theme.dp;
+                    font-size: 13.5 * Theme.dp * Theme.font-scale;
                     font-family: "DejaVu Sans";
                     overflow: elide;
                 }
@@ -95,7 +95,7 @@ export component AlarmCard inherits TimeCard {
                 if root.once != "": Text {
                     text: root.once;
                     color: root.on ? Theme.accent : Theme.text-secondary;
-                    font-size: 12.5 * Theme.dp;
+                    font-size: 12.5 * Theme.dp * Theme.font-scale;
                     font-weight: 700;
                 }
             }
@@ -168,7 +168,7 @@ export component CityRow inherits Rectangle {
                 Text {
                     text: root.name;
                     color: Theme.text;
-                    font-size: 16 * Theme.dp;
+                    font-size: 16 * Theme.dp * Theme.font-scale;
                     font-weight: 600;
                 }
             }
@@ -176,7 +176,7 @@ export component CityRow inherits Rectangle {
             Text {
                 text: root.when;
                 color: Theme.text-dim;
-                font-size: 13 * Theme.dp;
+                font-size: 13 * Theme.dp * Theme.font-scale;
             }
         }
 

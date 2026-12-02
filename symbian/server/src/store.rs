@@ -59,6 +59,30 @@ pub fn write(path: &str, bytes: &[u8]) -> Result<(), i32> {
     fs.replace_file(&new, path)
 }
 
+/// The bytes the files of the stores in `which` (`ipc::mask`) take; a file not written yet takes none.
+pub fn size(which: u32) -> Result<u64, i32> {
+    use datetime_core::ipc::mask;
+    let fs = Fs::connect()?;
+    let mut total = 0;
+    for (bit, path) in [
+        (mask::ALARMS, ALARMS),
+        (mask::TIMERS, TIMERS),
+        (mask::RINGS, RINGS),
+        (mask::EVENTS, EVENTS),
+        (mask::TODOS, TODOS),
+    ] {
+        if which & bit == 0 {
+            continue;
+        }
+        total += match fs.entry(path) {
+            Ok(e) => e.size,
+            Err(err::KERR_NOT_FOUND | err::KERR_PATH_NOT_FOUND) => 0,
+            Err(e) => return Err(e),
+        };
+    }
+    Ok(total)
+}
+
 /// Moves an unreadable `x.ics` aside as `x.bad` (one kept), so a fresh store never overwrites it.
 pub fn keep_bad(path: &str) {
     let Ok(fs) = Fs::connect() else { return };

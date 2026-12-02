@@ -61,7 +61,7 @@ export component MonthSheet inherits Sheet {
                 background: Cal.pick-month == self.m ? Theme.accent : t.pressed ? Theme.pressed : #22262c;
                 Text {
                     text: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][parent.m - 1];
-                    font-size: 15 * Theme.dp;
+                    font-size: 15 * Theme.dp * Theme.font-scale;
                     font-weight: Cal.pick-month == parent.m ? 600 : 500;
                     color: Theme.text;
                 }
@@ -163,7 +163,7 @@ component Tile inherits Rectangle {
 
         Text {
             text: root.sub;
-            font-size: 13 * Theme.dp;
+            font-size: 13 * Theme.dp * Theme.font-scale;
             color: Theme.text-dim;
             horizontal-alignment: root.tint == transparent ? center : left;
         }

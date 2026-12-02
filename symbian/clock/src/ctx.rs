@@ -259,6 +259,9 @@ pub struct Ctx {
     page: RefCell<Option<neoapp::Page>>,
     /// The keyboard last asked for: (open, field seq, mode).
     keyboard: Cell<(bool, i32, i32)>,
+    /// The home widget `clock.next` as last sent (empty: not yet; nothing is sent before DTSRV's NEXT answered).
+    widget: RefCell<alloc::vec::Vec<u8>>,
+    next_read: Cell<bool>,
 }
 
 impl Ctx {
@@ -272,6 +275,8 @@ impl Ctx {
             ring_drawn: Cell::new((-1, false)),
             page: RefCell::new(None),
             keyboard: Cell::new((false, 0, 0)),
+            widget: RefCell::default(),
+            next_read: Cell::new(false),
         }
     }
 
@@ -318,6 +323,31 @@ impl Ctx {
         }
         if let Ok(n) = next {
             m.next = n;
+            self.next_read.set(true);
+        }
+        drop(m);
+        self.send_widget();
+    }
+
+    /// (1.22, home Part 4) The home widget `clock.next` when its content changed: the next alarm and event, in the
+    /// zone and the 24-hour setting now. Home keeps it while Clock is closed.
+    // shortcut: sent only while Clock runs, so an event added in Calendar shows when Clock next runs; upgrade when the
+    // shell wakes an app to refresh its widgets (home.md "a later feature").
+    pub fn send_widget(&self) {
+        if !self.next_read.get() {
+            return;
+        }
+        let c = {
+            let m = self.m.borrow();
+            m.next.widget(Now::read().tz, m.h24)
+        };
+        let b = c.encode();
+        if *self.widget.borrow() == b {
+            return;
+        }
+        match self.app.widget(&c) {
+            Ok(()) => *self.widget.borrow_mut() = b,
+            Err(e) => dprintln!("clock: home widget not sent ({})", e),
         }
     }
 

@@ -62,14 +62,14 @@ export component Divider inherits Rectangle {
 
 // "OVERDUE", "VIEW": 11.7/600 capitals
 export component Caps inherits Text {
-    font-size: 11.7 * Theme.dp;
+    font-size: 11.7 * Theme.dp * Theme.font-scale;
     font-weight: 600;
     color: Theme.text-dim;
 }
 
 // A form's small label over its field ("Title", "Location")
 export component FieldLabel inherits Text {
-    font-size: 13 * Theme.dp;
+    font-size: 13 * Theme.dp * Theme.font-scale;
     color: Theme.text-dim;
 }
 
@@ -108,7 +108,7 @@ export component FieldRow inherits Rectangle {
             horizontal-stretch: 1;
             Text {
                 text: root.label;
-                font-size: 12.5 * Theme.dp;
+                font-size: 12.5 * Theme.dp * Theme.font-scale;
                 color: Theme.text-dim;
             }
             HorizontalLayout {
@@ -183,7 +183,7 @@ export component DetailRow inherits Rectangle {
             spacing: 3 * Theme.dp;
             Text {
                 text: root.title;
-                font-size: root.label == "" ? 15 * Theme.dp : Theme.font-body;
+                font-size: root.label == "" ? 15 * Theme.dp * Theme.font-scale : Theme.font-body;
                 font-weight: root.label == "" ? 400 : 500;
                 color: root.label == "" ? Theme.text-secondary : Theme.text;
                 wrap: word-wrap;
@@ -255,7 +255,7 @@ export component SwitchRow inherits Rectangle {
             }
             if root.sub != "": Text {
                 text: root.sub;
-                font-size: 12 * Theme.dp;
+                font-size: 12 * Theme.dp * Theme.font-scale;
                 color: Theme.text-dim;
             }
         }
@@ -356,7 +356,7 @@ export component CalPill inherits Rectangle {
 
         Text {
             text: root.text;
-            font-size: 13 * Theme.dp;
+            font-size: 13 * Theme.dp * Theme.font-scale;
             font-weight: 600;
             color: root.tint.mix(white, 0.45);
             vertical-alignment: center;
@@ -393,7 +393,7 @@ export component RoundAction inherits VerticalLayout {
 
     Text {
         text: root.text;
-        font-size: 13.5 * Theme.dp;
+        font-size: 13.5 * Theme.dp * Theme.font-scale;
         color: Theme.text-secondary;
         horizontal-alignment: center;
     }

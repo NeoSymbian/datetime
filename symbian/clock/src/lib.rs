@@ -28,6 +28,7 @@ use e32::rt::{self, Either};
 use e32::sys::TPtr8;
 use e32::{dprintln, time};
 use neoui_proto::ipc::{self as proto, AppEvent};
+use neoui_proto::settings_app::wire::{OwnerReport, OwnerWork, capability};
 use neoui_proto::{InputEvent, TouchPhase};
 use slint::ComponentHandle;
 
@@ -80,6 +81,14 @@ fn run() -> Result<(), i32> {
             dprintln!("clock: cannot watch {} ({})", prefix, e);
         }
     }
+    match app.watch_font_scale() {
+        Ok(size) => ui.global::<Theme>().set_font_size(size),
+        Err(e) => dprintln!("clock: cannot watch the font size ({})", e),
+    }
+    // D4: Settings → Apps → Clock sizes and clears Clock's data through it (DTSRV's alarms and timer, its keys)
+    if let Err(e) = app.register_owner(capability::MEASURE | capability::CLEAR) {
+        dprintln!("clock: not an owner ({})", e);
+    }
     let model = Model::load(&app);
     let ctx = Rc::new(Ctx::new(app, &ui, model));
     bind::bind(&ctx, &ui);
@@ -90,6 +99,7 @@ fn run() -> Result<(), i32> {
         .inspect_err(|e| dprintln!("clock: DTSRV not watched yet ({})", e))
         .ok();
 
+    let mut unsent = None;
     let mut shown_second = u32::MAX;
     let mut fast = false;
     rt::block_on(async {
@@ -176,6 +186,8 @@ fn run() -> Result<(), i32> {
                 }
                 AppEvent::Settings { seq } => {
                     ctx.m.borrow_mut().reload_settings(&ctx.app);
+                    neoapp::font_scale!(ctx.ui(), ctx.app);
+                    ctx.send_widget();
                     dprintln!("clock: settings changed ({})", seq);
                     show::all(&ctx, &Now::read());
                 }
@@ -188,6 +200,15 @@ fn run() -> Result<(), i32> {
                 AppEvent::ClearData => {
                     clear(&ctx);
                     return Ok(());
+                }
+                // D4: a measurement or a confirmed clear; after a clear the app leaves, as for Clear data
+                AppEvent::OwnerWork { ticket } | AppEvent::ClearTicket { ticket } => {
+                    let shell = Owner(&ctx.app);
+                    if dt_client::owner::work(&shell, "clock", ticket, &mut unsent, Now::read().utc)
+                    {
+                        sound::stop();
+                        return Ok(());
+                    }
                 }
                 // the shell's dialog: Remove the city?
                 AppEvent::Answer { i } => {
@@ -279,4 +300,22 @@ fn clear(ctx: &Ctx) {
         }
     }
     dprintln!("clock: data cleared ({} keys, {} refused)", n, refused);
+}
+
+/// D4: the UI server as the owner work needs it (`dt_client::owner`).
+struct Owner<'a>(&'a neoapp::App);
+
+impl dt_client::owner::Shell for Owner<'_> {
+    fn claim(&self, ticket: u32) -> Result<OwnerWork, i32> {
+        self.0.claim_owner_work(ticket)
+    }
+
+    fn finish(&self, ticket: u32, report: &OwnerReport) -> Result<(), i32> {
+        self.0.finish_owner_work(ticket, report)
+    }
+
+    fn reset_key(&self, name: &str) -> Result<(), i32> {
+        let spec = neoui_proto::settings::registry::lookup(name).ok_or(-1)?;
+        self.0.set_setting_raw(name, &spec.default.to_value())
+    }
 }

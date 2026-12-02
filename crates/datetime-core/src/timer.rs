@@ -5,6 +5,7 @@
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
+use neoui_proto::activity::{Activity, Trail, kind};
 use neoui_proto::clock::wire::{Corrupt, Reader, Writer};
 
 /// Shortest and longest settable durations, ms.
@@ -164,6 +165,38 @@ impl Timer {
     }
 }
 
+/// The island's activity id for the timer (DTSRV's only one).
+pub const ACTIVITY_ID: u8 = 0;
+/// The activity's buttons ([`Timer::activity`]): `ActivityTap`'s `i` 1 and 2.
+pub const TAP_PAUSE: u8 = 1;
+pub const TAP_CANCEL: u8 = 2;
+
+impl Timer {
+    /// The island's Timer activity (top-panel TP6): running, counting down to its end (the shell ticks it), or paused
+    /// with what is left; `None` while idle or done (the activity ends; a done timer rings instead). A tap opens
+    /// Clock's Timer page; the buttons are Pause (or Resume) and Cancel.
+    #[must_use]
+    pub fn activity(&self) -> Option<Activity> {
+        let (trail, first) = match self.phase {
+            // after the clamp it is positive
+            Phase::Running { ends_ms } => (Trail::Until(ends_ms.max(0) as u64), "Pause"),
+            Phase::Paused { left_ms } => (Trail::Text(format_left(left_ms)), "Resume"),
+            Phase::Idle | Phase::Done => return None,
+        };
+        Some(Activity {
+            id: ACTIVITY_ID,
+            kind: kind::TIMER,
+            tint: 0xFF9F0A,
+            page: crate::pages::clock::TIMER,
+            title: "Timer".into(),
+            text: format!("Timer · {}", format_left(self.set_ms)),
+            trail,
+            buttons: alloc::vec![first.into(), "Cancel".into()],
+            ..Activity::default()
+        })
+    }
+}
+
 fn clamp_ms(ms: i64) -> u32 {
     // after the clamp it fits
     ms.clamp(0, i64::from(u32::MAX)) as u32
@@ -283,5 +316,35 @@ mod tests {
         assert_eq!(format_left(1), "0:01");
         assert_eq!(format_left(0), "0:00");
         assert_eq!(format_left(3_723_000), "1:02:03");
+    }
+
+    #[test]
+    fn the_island_shows_a_running_or_paused_timer() {
+        let mut t = Timer::default();
+        assert_eq!(t.activity(), None, "idle: no activity");
+        t.start(T0);
+        let a = t.activity().unwrap();
+        assert_eq!(
+            (a.id, a.kind, a.page),
+            (ACTIVITY_ID, kind::TIMER, crate::pages::clock::TIMER)
+        );
+        assert_eq!(
+            a.trail,
+            Trail::Until((T0 + 300_000) as u64),
+            "the shell ticks the end"
+        );
+        assert_eq!(a.buttons, ["Pause", "Cancel"]);
+        assert_eq!(a.text, "Timer · 5:00");
+        assert!(
+            Activity::decode(&a.encode()).is_some(),
+            "the shell takes it"
+        );
+        t.pause(T0 + 61_000);
+        let a = t.activity().unwrap();
+        assert_eq!(a.trail, Trail::Text("3:59".into()));
+        assert_eq!(a.buttons, ["Resume", "Cancel"]);
+        t.start(T0 + 70_000);
+        assert!(t.tick(T0 + 70_000 + 239_000));
+        assert_eq!(t.activity(), None, "done: it rings instead");
     }
 }
