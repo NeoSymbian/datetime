@@ -113,7 +113,14 @@ impl Dt {
     pub fn start(ui: Ui) -> Self {
         // a restart's cards: their rings are gone
         let _ = ui.clear_cards();
-        for prefix in ["time.", "clock.", "calendar.", "contacts.rev"] {
+        // island.deny: the shell ends a denied app's activities without a word (`event` sends it again)
+        for prefix in [
+            "time.",
+            "clock.",
+            "calendar.",
+            "contacts.rev",
+            "island.deny",
+        ] {
             if let Err(e) = ui.watch(prefix) {
                 dprintln!("dtsrv: settings watch {} refused ({})", prefix, e);
             }
@@ -291,7 +298,11 @@ impl Dt {
                 id: timer::ACTIVITY_ID,
                 i,
             } => self.timer_tap(i),
-            AppEvent::Settings { .. } => self.read_settings(),
+            AppEvent::Settings { .. } => {
+                self.read_settings();
+                // the timer's activity again (island.deny may have changed): refused, its card shows; taken, it goes
+                self.activity = None;
+            }
             AppEvent::Quit => return false,
             _ => {}
         }

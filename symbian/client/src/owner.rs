@@ -58,7 +58,8 @@ pub fn work(
                 let k = shell.reset_key(name);
                 r = r.and(k);
             }
-            owner::cleared(w.scope, r, utc)
+            let after = dt.size(owner::stores(key)).ok();
+            owner::cleared(key, w.scope, r, after, utc)
         }
         Ok(dt) => match dt.size(owner::stores(key)) {
             Ok(bytes) => owner::measured(bytes, utc),
