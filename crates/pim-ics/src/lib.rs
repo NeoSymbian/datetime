@@ -285,8 +285,8 @@ impl Ics {
         };
         let mut out = Vec::new();
         let mut depth = 0usize;
-        for k in b + 1..e {
-            match name(&self.lines[k]) {
+        for (k, line) in self.lines.iter().enumerate().take(e).skip(b + 1) {
+            match name(line) {
                 "BEGIN" => depth += 1,
                 "END" => depth = depth.saturating_sub(1),
                 _ if depth == 0 => out.push(k),
@@ -546,8 +546,7 @@ impl Ics {
     fn trigger_line(&self, i: usize) -> Option<usize> {
         let (_, b, e) = self.comps[i];
         let mut in_alarm = false;
-        for k in b + 1..e {
-            let l = &self.lines[k];
+        for (k, l) in self.lines.iter().enumerate().take(e).skip(b + 1) {
             if is(l, "BEGIN", "VALARM") {
                 in_alarm = true;
             } else if is(l, "END", "VALARM") {
