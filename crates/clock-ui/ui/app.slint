@@ -9,7 +9,7 @@ import "@neoui/fonts/NeoSans-Bold.ttf";
 import "@neoui/fonts/DejaVuSans.ttf";
 import {
     Theme, Kit, Scroll, KeyboardFocus, Header, SubHeader, FormHeader, Footer, TabPages, TimePicker, DatePicker,
-    ChoiceSheet
+    ChoiceSheet, Alphabets
 } from "@neoui/kit.slint";
 import { Ringing } from "@dt-shared/ringing.slint";
 import { ClockState, InfoChip, CityCard, AlarmItem, CatalogueItem, LapItem } from "state.slint";
@@ -40,6 +40,8 @@ export component ClockApp inherits Window {
         text: "·−’–";
         visible: false;
     }
+    // every letter of the kit's languages (hy, ru), baked in
+    Alphabets { }
 
     // a tap no row or button takes, or a view change: the focus goes to `sink`, the field loses it, the keyboard closes
     sink := FocusScope { }

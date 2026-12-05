@@ -26,6 +26,7 @@ use e32::sys::{TVersion, err};
 use neoui_proto::activity::Activity;
 use neoui_proto::clock::wire::Corrupt;
 use neoui_proto::clock::{tz, world};
+use neoui_proto::i18n::{Lang, tr};
 use neoui_proto::ipc::AppEvent;
 use neoui_proto::page::{
     NOTIFY_ONGOING, NOTIFY_SILENT_UPDATE, Notification, action as kind, style,
@@ -69,6 +70,8 @@ struct Settings {
     birthdays: bool,
     /// the `time.zone` city's rule while `time.auto_zone` is off
     city: Option<tz::Rule>,
+    /// `ui.language`: the cards' and the island's text
+    lang: Lang,
 }
 
 pub struct Dt {
@@ -120,6 +123,7 @@ impl Dt {
             "calendar.",
             "contacts.rev",
             "island.deny",
+            "ui.language",
         ] {
             if let Err(e) = ui.watch(prefix) {
                 dprintln!("dtsrv: settings watch {} refused ({})", prefix, e);
@@ -157,6 +161,7 @@ impl Dt {
                 ring_reminders: true,
                 birthdays: true,
                 city: None,
+                lang: Lang::En,
             },
             since: At {
                 ms: boot_since(now_ms),
@@ -329,6 +334,10 @@ impl Dt {
             ring_reminders: on("calendar.ring"),
             birthdays: on("calendar.birthdays"),
             city,
+            lang: match self.ui.get("ui.language") {
+                Ok(Value::Str(code)) => Lang::from_code(&code),
+                _ => Lang::En,
+            },
         };
         let rev = match self.ui.get("contacts.rev") {
             Ok(Value::Int(n)) => Some(n),
@@ -401,6 +410,7 @@ impl Dt {
         if ring::kind(r) == ring::REMINDER {
             return self.fire_reminder(r);
         }
+        let lang = self.settings.lang;
         let (title, text, actions) = match ring::kind(r) {
             ring::ALARM => {
                 // the planner's ids come from the alarms
@@ -408,11 +418,15 @@ impl Dt {
                     return;
                 };
                 let title = if a.label.is_empty() {
-                    "Alarm".to_string()
+                    tr(lang, "Alarm").to_string()
                 } else {
                     a.label.clone()
                 };
-                (title, a.time_text(self.settings.h24), ["Snooze", "Dismiss"])
+                (
+                    title,
+                    a.time_text(self.settings.h24),
+                    [tr(lang, "Snooze"), tr(lang, "Dismiss")],
+                )
             }
             ring::TIMER => {
                 if self.timer.tick(now_ms) {
@@ -420,8 +434,12 @@ impl Dt {
                 }
                 // the done card replaces the running timer's (same id)
                 self.chrono.clear();
-                let text = format!("Timer · {}", format_left(self.timer.set_ms));
-                ("Time's up".to_string(), text, ["+1 min", "Stop"])
+                let text = format!("{} · {}", tr(lang, "Timer"), format_left(self.timer.set_ms));
+                (
+                    tr(lang, "Time's up").to_string(),
+                    text,
+                    [tr(lang, "+1 min"), tr(lang, "Stop")],
+                )
             }
             _ => return,
         };
@@ -590,7 +608,14 @@ impl Dt {
     /// The running timer in the island (TP6: the shell counts down to its end); where the shell doesn't take it, its
     /// card: "8 min left", Pause, the shade counting down itself (CHRONO).
     fn refresh_chrono(&mut self, now_ms: i64) {
-        let a = self.timer.activity();
+        let lang = self.settings.lang;
+        let a = self.timer.activity().map(|mut a| {
+            a.title = tr(lang, &a.title).into();
+            for b in &mut a.buttons {
+                *b = tr(lang, b).into();
+            }
+            a
+        });
         if a != self.activity {
             let sent = self
                 .ui
@@ -604,7 +629,8 @@ impl Dt {
         let text = match self.timer.phase {
             Phase::Running { ends_ms } if !self.island => {
                 let left = ends_ms.saturating_sub(now_ms).max(1);
-                format!("{} min left", left.saturating_add(59_999) / 60_000)
+                let min = left.saturating_add(59_999) / 60_000;
+                tr(self.settings.lang, "{n} min left").replace("{n}", &format!("{min}"))
             }
             _ => String::new(),
         };
@@ -615,10 +641,10 @@ impl Dt {
             Phase::Running { ends_ms } if !text.is_empty() => {
                 let n = Notification {
                     id: TIMER_RING,
-                    title: "Timer".into(),
+                    title: tr(self.settings.lang, "Timer").into(),
                     text: text.clone(),
                     page: pages::clock::TIMER,
-                    actions: vec!["Pause".into()],
+                    actions: vec![tr(self.settings.lang, "Pause").into()],
                     action_kinds: vec![kind::IN_PLACE],
                     flags: NOTIFY_ONGOING | NOTIFY_SILENT_UPDATE,
                     style: style::CHRONO,
@@ -735,11 +761,14 @@ impl Dt {
         let local = pim_ics::to_wall(info.start, &self.zone).rem_euclid(DAY);
         // the hour and minute of a day
         let (h, m) = ((local / 3600) as u8, (local / 60 % 60) as u8);
+        let lang = self.settings.lang;
         let when = match (info.all_day, info.todo) {
-            (true, false) => String::from("All day"),
-            (true, true) => String::from("Due today"),
+            (true, false) => String::from(tr(lang, "All day")),
+            (true, true) => String::from(tr(lang, "Due today")),
             (false, false) => format_hm(h, m, self.settings.h24),
-            (false, true) => format!("Due {}", format_hm(h, m, self.settings.h24)),
+            (false, true) => {
+                tr(lang, "Due {time}").replace("{time}", &format_hm(h, m, self.settings.h24))
+            }
         };
         let text = if info.place.is_empty() {
             when
@@ -747,7 +776,7 @@ impl Dt {
             format!("{} · {}", when, info.place)
         };
         let title = if info.title.is_empty() {
-            String::from("Reminder")
+            String::from(tr(lang, "Reminder"))
         } else {
             info.title
         };
@@ -756,7 +785,7 @@ impl Dt {
             title,
             text,
             page: pages::calendar::EVENT,
-            actions: ["Snooze", "Dismiss"].map(String::from).to_vec(),
+            actions: ["Snooze", "Dismiss"].map(|a| tr(lang, a).into()).to_vec(),
             action_kinds: vec![kind::IN_PLACE; 2],
             flags: NOTIFY_ONGOING,
             ..Notification::default()

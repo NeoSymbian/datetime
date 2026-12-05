@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Clock's and Calendar's own strings (@tr in crates/clock-ui/ui, crates/calendar-ui/ui, ui-shared): none yet, the apps
+# are English only; the kit's come from neoui's po/ru/neoui.po (neoui_kit::compile_po). Checked by clock-ui's tests/po.rs.
+msgid ""
+msgstr ""
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"

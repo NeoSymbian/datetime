@@ -167,7 +167,7 @@ fn hero(s: &ClockState<'_>, m: &Model, now: &Now) {
             alarm_at: at,
             ..ShellNext::default()
         }
-        .alarm_text(now.utc, now.tz, m.h24);
+        .alarm_text(neoui_proto::i18n::current(), now.utc, now.tz, m.h24);
         chips.push(InfoChip {
             text: format!("{} {}", chip_time(when), label(a)).as_str().into(),
             alarm: true,
@@ -180,7 +180,7 @@ fn hero(s: &ClockState<'_>, m: &Model, now: &Now) {
             event_all_day: m.next.event_all_day,
             ..ShellNext::default()
         }
-        .event_text(now.utc, now.tz, m.h24);
+        .event_text(neoui_proto::i18n::current(), now.utc, now.tz, m.h24);
         if !when.is_empty() {
             chips.push(InfoChip {
                 text: format!("{} {}", chip_time(when), m.next.event_title)
