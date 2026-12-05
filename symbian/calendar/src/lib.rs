@@ -72,6 +72,9 @@ fn run() -> Result<(), i32> {
         Ok(size) => ui.global::<Theme>().set_font_size(size),
         Err(e) => dprintln!("calendar: cannot watch the font size ({})", e),
     }
+    if let Err(e) = app.watch_language() {
+        dprintln!("calendar: cannot watch the language ({})", e);
+    }
     // D4: Settings → Apps → Calendar sizes and clears Calendar's data through it (DTSRV's events and to-dos, its keys)
     if let Err(e) = app.register_owner(capability::MEASURE | capability::CLEAR) {
         dprintln!("calendar: not an owner ({})", e);
@@ -136,6 +139,7 @@ fn run() -> Result<(), i32> {
                 Some(AppEvent::Answer { i }) => ctx.answer(i),
                 Some(AppEvent::Settings { .. }) => {
                     neoapp::font_scale!(ctx.ui(), ctx.app);
+                    ctx.app.language();
                     ctx.settings_changed();
                 }
                 // Settings → Apps → Calendar → Clear data: DTSRV empties the events and to-dos, the keys go back to

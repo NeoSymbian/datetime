@@ -17,4 +17,6 @@ neoui-proto = { workspace = true }
 neoui-kit = { workspace = true }
 
 [dev-dependencies]
+# po::check: the repo's po/ against the @tr strings
+neoui-kit = { workspace = true }
 png = { workspace = true }

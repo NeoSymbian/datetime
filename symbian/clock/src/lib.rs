@@ -85,6 +85,9 @@ fn run() -> Result<(), i32> {
         Ok(size) => ui.global::<Theme>().set_font_size(size),
         Err(e) => dprintln!("clock: cannot watch the font size ({})", e),
     }
+    if let Err(e) = app.watch_language() {
+        dprintln!("clock: cannot watch the language ({})", e);
+    }
     // D4: Settings → Apps → Clock sizes and clears Clock's data through it (DTSRV's alarms and timer, its keys)
     if let Err(e) = app.register_owner(capability::MEASURE | capability::CLEAR) {
         dprintln!("clock: not an owner ({})", e);
@@ -187,6 +190,7 @@ fn run() -> Result<(), i32> {
                 AppEvent::Settings { seq } => {
                     ctx.m.borrow_mut().reload_settings(&ctx.app);
                     neoapp::font_scale!(ctx.ui(), ctx.app);
+                    ctx.app.language();
                     ctx.send_widget();
                     dprintln!("clock: settings changed ({})", seq);
                     show::all(&ctx, &Now::read());

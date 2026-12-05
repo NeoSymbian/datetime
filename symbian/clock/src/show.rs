@@ -17,6 +17,7 @@ use datetime_core::timer::{Phase, format_left};
 use neoui_proto::clock::face::{DAYS, Face, MONTHS};
 use neoui_proto::clock::next::Next as ShellNext;
 use neoui_proto::clock::world::{CATALOGUE, City};
+use neoui_proto::i18n::{self, Lang, tr};
 use slint::{
     ComponentHandle, Image, Model as _, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString,
     VecModel,
@@ -63,9 +64,12 @@ fn hour(h: u8, h24: bool) -> (i32, &'static str) {
     }
 }
 
-/// "Today 14:30" without "Today " (the hero is today's).
-fn chip_time(t: String) -> String {
-    t.strip_prefix("Today ").map(String::from).unwrap_or(t)
+/// "Today 14:30" without "Today " (the hero is today's), in `lang` (`Next`'s text is translated).
+fn chip_time(lang: Lang, t: String) -> String {
+    let today = format!("{} ", tr(lang, "Today"));
+    t.strip_prefix(today.as_str())
+        .map(String::from)
+        .unwrap_or(t)
 }
 
 /// The next alarm after now: (Unix UTC seconds, the alarm).
@@ -146,7 +150,9 @@ pub fn tick(ctx: &Ctx, now: &Now) -> bool {
 
 /// The TimeHero: the time, the date, the next alarm and event chips.
 fn hero(s: &ClockState<'_>, m: &Model, now: &Now) {
-    let face = Face::new(&now.local, m.h24, "");
+    let lang = i18n::current();
+    // the date line in the same language as the chips below it
+    let face = Face::new_in(lang, &now.local, m.h24, "");
     // at most 23 / 59 / 59
     s.set_hours(face.hours as i32);
     s.set_minutes(face.minutes as i32);
@@ -167,9 +173,11 @@ fn hero(s: &ClockState<'_>, m: &Model, now: &Now) {
             alarm_at: at,
             ..ShellNext::default()
         }
-        .alarm_text(now.utc, now.tz, m.h24);
+        .alarm_text(lang, now.utc, now.tz, m.h24);
         chips.push(InfoChip {
-            text: format!("{} {}", chip_time(when), label(a)).as_str().into(),
+            text: format!("{} {}", chip_time(lang, when), label(a))
+                .as_str()
+                .into(),
             alarm: true,
             dot: slint::Color::default(),
         });
@@ -180,10 +188,10 @@ fn hero(s: &ClockState<'_>, m: &Model, now: &Now) {
             event_all_day: m.next.event_all_day,
             ..ShellNext::default()
         }
-        .event_text(now.utc, now.tz, m.h24);
+        .event_text(lang, now.utc, now.tz, m.h24);
         if !when.is_empty() {
             chips.push(InfoChip {
-                text: format!("{} {}", chip_time(when), m.next.event_title)
+                text: format!("{} {}", chip_time(lang, when), m.next.event_title)
                     .as_str()
                     .into(),
                 alarm: false,
@@ -426,7 +434,7 @@ fn set_time(s: &ClockState<'_>, m: &Model) {
 
 fn ringing(s: &ClockState<'_>, m: &Model, now: &Now) {
     let Some(r) = m.ring else { return };
-    let face = Face::new(&now.local, m.h24, "");
+    let face = Face::new_in(i18n::current(), &now.local, m.h24, "");
     s.set_ring_line(face.date.as_str().into());
     s.set_ring_lead_zero(m.h24);
     if ring_id::kind(r) == ring_id::TIMER {
