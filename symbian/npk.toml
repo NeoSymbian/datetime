@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# NeoStore system packages (docs apps/store-system-apps.md, NS18): one table per exes.txt npk= key. build's
+# tools/npk_stamp.py adds code (HEAD's commit time) and the build number (commit count) for rust/npk.toml.
+
+[clock]
+version = "0.1"
+name = "Clock"
+caption = "Alarms, timers and stopwatch"
+group = "Apps"
+requires = ["dtsrv"]
+
+[calendar]
+version = "0.1"
+name = "Calendar"
+caption = "Events, reminders and birthdays"
+group = "Apps"
+requires = ["dtsrv"]
+
+# the alarm and reminder service SYSSTART keeps running: no launcher
+[dtsrv]
+version = "0.1"
+name = "Clock and Calendar service"
+group = "Apps"
+hidden = true
+resident = true
