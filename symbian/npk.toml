@@ -6,6 +6,7 @@
 version = "0.1"
 name = "Clock"
 caption = "Alarms, timers and stopwatch"
+licence = "GPL-3.0-only"  # links Slint (this file is Apache-2.0)
 group = "Apps"
 requires = ["dtsrv"]
 
@@ -13,6 +14,7 @@ requires = ["dtsrv"]
 version = "0.1"
 name = "Calendar"
 caption = "Events, reminders and birthdays"
+licence = "GPL-3.0-only"  # links Slint (this file is Apache-2.0)
 group = "Apps"
 requires = ["dtsrv"]
 
